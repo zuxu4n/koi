@@ -35,7 +35,7 @@
 //
 // Contract: createInput(ctx) → { update(dt, time), dispose() }
 
-import { fullscreen } from './fullscreen.js';
+import { fullscreen } from './full-screen.js';
 
 // --- feel (world units; a koi is ~1.2 long, the screen ~13 × 7.5) ---------------------------------
 const DROP = {
