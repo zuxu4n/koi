@@ -4,9 +4,10 @@ export const CONFIG = {
   seed: 88,
 
   view: {
-    scale: 0.3645,     // size the pond is shown at: 1 fills the window, 0.5 is half its width and height…
+    scale: 0.40095,    // size the pond is shown at: 1 fills the window, 0.5 is half its width and height…
     wide: 1.1,         // …but this many times as wide: 1.1 adds a tenth, more water to either side (koi unchanged)
-    lift: 100,        // …and how far above the middle of the window it sits, in CSS pixels
+    tall: 1.1,         // …and this many times as tall: 1.1 adds a tenth, more water above and below (koi unchanged)
+    lift: 65,          // …and how far above the middle of the window it sits, in CSS pixels
     pxPerUnit: 95,     // CSS pixels per world unit along the short side of the screen (at scale 1)
     minShort: 7.5,     // …clamped so phones are not too zoomed out
     maxShort: 11.5,    // …and big monitors not too zoomed in

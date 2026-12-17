@@ -110,17 +110,19 @@ export function createFlora(ctx) {
   function build(view) {
     // the parts the on-screen controls would cover if the pond filled the window, as rectangles on the
     // water (shown smaller it sits above them, but the planting is the same at any size); they are
-    // centred on the window, and so is the pond, however much wider than it the pond is laid out
+    // centred on the window, and so is the pond, however much wider than it the pond is laid out, and
+    // they are as far up from the foot of the window as from the foot of the pond, however much taller
     const keepOut = [];
     const zones = ctx.hud && ctx.hud.zones ? ctx.hud.zones() : [];
     const cx = (view.page ? view.page.w : view.cssW) / 2;
+    const foot = view.page ? view.page.h : view.cssH;
     for (const k of zones) {
       keepOut.push({
         kind: k.kind,
         x0: (k.x - cx) * view.unitsPerPx,
-        z0: (k.y - view.cssH / 2) * view.unitsPerPx,
+        z0: (k.y - foot) * view.unitsPerPx + view.halfH,
         x1: (k.x + k.w - cx) * view.unitsPerPx,
-        z1: (k.y + k.h - view.cssH / 2) * view.unitsPerPx,
+        z1: (k.y + k.h - foot) * view.unitsPerPx + view.halfH,
       });
     }
     layout = composeFlora(view, layoutSeed, {

@@ -325,20 +325,22 @@ export function createPond({ frame, canvas }, overrides) {
 
   // --- layout ------------------------------------------------------------------------------
   /**
-   * How much of the window the pond is shown in, each way: CONFIG.view.scale of its height and
-   * CONFIG.view.wide times that of its width, never more than all of either. → { across, down,
-   * wide }, `wide` being how much wider than the window's own shape the pond then is.
+   * How much of the window the pond is shown in, each way: CONFIG.view.scale of its width and its
+   * height, CONFIG.view.wide times that of the width and CONFIG.view.tall times that of the height,
+   * never more than all of either. → { across, down, wide, tall }, `wide` and `tall` being how much
+   * wider and taller than the window's own shape the pond then is.
    */
   function shares() {
     const V = CONFIG.view;
-    const down = V.scale > 0 ? Math.min(1, V.scale) : 1;
-    const across = Math.min(1, down * (V.wide > 0 ? V.wide : 1));
-    return { across, down, wide: across / down };
+    const scale = V.scale > 0 ? Math.min(1, V.scale) : 1;
+    const across = Math.min(1, scale * (V.wide > 0 ? V.wide : 1));
+    const down = Math.min(1, scale * (V.tall > 0 ? V.tall : 1));
+    return { across, down, wide: across / scale, tall: down / scale };
   }
 
   /**
    * Where the pond is on the page, in CSS pixels. It is always laid out and drawn for the whole
-   * window, as much wider as shares() says; with CONFIG.view.scale below 1 the finished picture is
+   * window, as much wider and taller as shares() says; with CONFIG.view.scale below 1 the finished picture is
    * only shown smaller, a little above the middle of the page (the controls are below it), with its
    * edges on whole screen pixels so that it stays crisp. → { box: the pond, page: the window }
    */
@@ -395,11 +397,13 @@ export function createPond({ frame, canvas }, overrides) {
     const V = CONFIG.view;
     const C = CONFIG.camera;
     const winW = Math.max(1, frame.clientWidth || window.innerWidth);
-    const cssH = Math.max(1, frame.clientHeight || window.innerHeight);
-    const short = Math.min(winW, cssH); // (the window sets how large everything is, the koi too)
+    const winH = Math.max(1, frame.clientHeight || window.innerHeight);
+    const short = Math.min(winW, winH); // (the window sets how large everything is, the koi too)
     const shortUnits = params.zoom > 0 ? short / (V.pxPerUnit * params.zoom) : clamp(short / V.pxPerUnit, V.minShort, V.maxShort);
     const unitsPerPx = shortUnits / short;
-    const cssW = winW * shares().wide; // …and the pond is laid out as much wider than it as it is shown
+    const { wide, tall } = shares();
+    const cssW = winW * wide; // …and the pond is laid out as much wider and taller than it as it is shown
+    const cssH = winH * tall;
     const w = cssW * unitsPerPx;
     const h = cssH * unitsPerPx;
 
@@ -409,7 +413,7 @@ export function createPond({ frame, canvas }, overrides) {
     const ph = Math.max(1, Math.floor(cssH * pr));
     // The canvas never has more pixels than the screen shows of it: the last pass averages the
     // pond's picture down to that size (see fx/post.js).
-    const { box, page } = place(winW, cssH);
+    const { box, page } = place(winW, winH);
     const dpr = window.devicePixelRatio || 1;
     const sheet = spread(box, page, Math.min(pw, Math.max(1, Math.round(box.w * dpr))), Math.min(ph, Math.max(1, Math.round(box.h * dpr))));
     // The stretch of water the whole canvas looks down on: the pond, and the page around it.
@@ -428,9 +432,10 @@ export function createPond({ frame, canvas }, overrides) {
     const simH = Math.max(64, Math.round((simLong * domain.h) / long));
     // (When zoomed in for inspection, keep the camera at its normal distance so perspective is unchanged.)
     const refShort = params.zoom > 0 ? clamp(short / V.pxPerUnit, V.minShort, V.maxShort) : shortUnits;
-    // (The window's own shape, not the widened pond's: a wider pond only shows more water, seen from
-    // where the camera always was, so koi in the air and deep down look just as they did.)
-    const camH = Math.max(C.heightShort * refShort, (C.heightLong * Math.max(winW * unitsPerPx, h) * refShort) / shortUnits);
+    // (The window's own shape, not the widened or heightened pond's: a wider or taller pond only shows
+    // more water, seen from where the camera always was, so koi in the air and deep down look just as
+    // they did.)
+    const camH = Math.max(C.heightShort * refShort, (C.heightLong * Math.max(winW, winH) * unitsPerPx * refShort) / shortUnits);
 
     // The waves run on past the frame, so their grid does too, cell by cell, under all of the page
     // and on to where they are soaked up, out of sight (water/ripples.js).
@@ -445,8 +450,9 @@ export function createPond({ frame, canvas }, overrides) {
     const grid = { nx, nz, padX, padZ, x0: domain.x0 - padX * dx, z0: domain.z0 - padZ * dz, w: nx * dx, h: nz * dz };
 
     Object.assign(ctx.view, {
-      cssW, cssH, // size the pond is laid out for, in CSS pixels: the whole window, shares().wide times as wide
-      // (CONFIG.view.wide, unless that would make the pond wider than the window)
+      cssW, cssH, // size the pond is laid out for, in CSS pixels: the whole window, shares().wide times as
+      // wide and shares().tall times as tall (CONFIG.view.wide and .tall, unless that would make the pond
+      // wider or taller than the window)
       page, // the window itself { w, h }
       box, // …and where the pond is shown on it { x, y, w, h }
       sheet, // the canvas, in its own pixels { w, h }, and the pond on it { x, y, pw, ph }
