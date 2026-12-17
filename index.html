@@ -145,11 +145,12 @@
             <mask id="sk93" maskUnits="userSpaceOnUse" x="1121" y="518" width="215" height="190"><image href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHcAAABeCAAAAAA88dSoAAABkElEQVR42sWaS5LEIAxDkSv3v7J6010z+ULAllhRCfBKmBCw3ZqykL9aSLF/1c1CbQ1aKsR6eXwQUiyk9uWuCpF9j1MMiV7ePA85lvV6ef8q9FgWc/n0YjPMcaF92WsAPRZVejnQBg4q8rkcawZYsMl6h6m5et+IDdMcw2RZmNYTTKsY0lWc+R3NfbJQYZG6b3B2dwoPdkkvF7ZiqA27yuXafwcW6iSX6z/Z8GAn9DLlRAG5Zee4TDo9wSH2LZd5R8XwYF/oZerBGA6xL+Y5GTvYki378gGH2LHGrLhphQfbb86aayUcYrs9WHaHDg/2sRMLHQYwuYNgckJhyQs1X8KDvenNcv8TTN5UOMRe2leCPXM12OMgVHk0w4Pdc3XY3TgUeo3Dg/03lDb0EqaIDwax2fGP8GC/A1IeVAsPtqGLrYkgwiG2tRYebG+ey9IsNofYzj2lMqckPNgHbm0GTXiwt9zqfKG4jgOXpynh6v8rSH6LkpjhlH0lqX7nc44mwzAsas9cVT5leLDXSbOC8gFLyFiV+0jM2AAAAABJRU5ErkJggg==" x="1169" y="566" width="119" height="94" preserveAspectRatio="none"/></mask>
             <mask id="sk94" maskUnits="userSpaceOnUse" x="1090" y="591" width="169" height="216"><image href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEkAAAB4CAAAAACbPoAIAAABlElEQVR42u2ZS3LDMAxDBU3vf2V00UziTmuJIME4zTRLx34Cv5LpMQI/MnDTjIAiq0VIMdD4MHH2mr5AqJPCinakGwhlkqBoTZJAK+GM3rjTRFHg9Ji2IFFGz7giZkiyaWekDCjUVfIkyql3QmIuL6bwADUSU5X1C4kuj3NkJQlZAEkT86DvpAqoKcdLkoKaxP2OJdCBxIZekJL0IBVti2iCaB2roK0mqB5nTx9PSbqROLo1QSVxdGuCSuLo1gQXCbImWkDNZxUzCVdqYrN1uNLjbI4dXjKfTCSMd7bun/RsEt/bTwnzJv5OFvAVY5eY9cCEslpnEuWb+Hljh/Z5poaa6+2NPj9RnZawfiyfpq8IdxLqJsbyKSIL4XXD8ydUP00I1cKwZtbmIlBDhNAfrAyjkKoN7K8xP5NEvvixYYvdG7bu+6gjOI4pOIlC7u0KGDZU8zkTl74pwrOXY704JdRTpkYnOZJflwbrNGEzWwjZ6T/2HoJhl4Ieaa6CppYFbaSfLBSqnnU/neCKpAMPjr3lkGifikFVyXRtYmkAAAAASUVORK5CYII=" x="1138" y="639" width="73" height="120" preserveAspectRatio="none"/></mask>
             <mask id="sk95" maskUnits="userSpaceOnUse" x="1152" y="690" width="233" height="122"><image href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIkAAAAaCAAAAACmvSD4AAAAlklEQVR42s2W2wrAMAhDk9H//+XsYZQxeplbL5qnIgrHKFLikgAQnmLGKIJLVWm8SjKdRgZL2EvkaL/6Oh0T86zmh0mW69i0ou+WJIQQbzfkfkroviXZi+Q/lhAkfL4VgcPRE5YBRcAAQAWAcJhO75anGBg794SGBAXA2DIdIsT/hH9T5YHQqpAHRatKmxnMtVoOAQA4ASYCFzem7tLNAAAAAElFTkSuQmCC" x="1200" y="738" width="137" height="26" preserveAspectRatio="none"/></mask>
+            <!-- the glint: the yellow the lily pads turn (C_YELLOW in src/pond/flora-pads.js) -->
             <linearGradient id="veil-sig-shine" gradientUnits="userSpaceOnUse"
                             x1="-2100" y1="0" x2="0" y2="0" gradientTransform="translate(0 0)">
               <stop offset="0"    stop-color="currentColor"/>
               <stop offset="0.30" stop-color="currentColor"/>
-              <stop offset="0.5"  stop-color="#ff9259"/>
+              <stop offset="0.5"  stop-color="#e2d24c"/>
               <stop offset="0.70" stop-color="currentColor"/>
               <stop offset="1"    stop-color="currentColor"/>
               <animateTransform id="veil-sig-sweep" attributeName="gradientTransform" attributeType="XML"
@@ -332,9 +333,9 @@
         }
 
         // The loading screen: the signature writes itself, and the veil lifts once the pen has
-        // finished and the pond is ready, whichever comes last. Then the ink flares koi-red, a glint
-        // runs across it and it fades as it swells, and the sheet clears. Still filling 2 s after
-        // the pen stops: a quiet "loading" under the signature.
+        // finished and the pond is ready, whichever comes last. Then the ink turns a little green,
+        // a lily-pad-yellow glint runs across it and it fades as it swells, and the sheet clears.
+        // Still filling 2 s after the pen stops: a quiet "loading" under the signature.
         var sig = byId('veil-sig');
         var calm = !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         var SPEED = 1.32; // the pen writes this much quicker than its stroke data (as in css/style.css)

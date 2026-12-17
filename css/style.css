@@ -130,6 +130,10 @@ body {
   background: #fff;
   opacity: 1;
   transition: opacity 0.35s ease, visibility 0s linear 0.35s;
+
+  /* the signature's colours: the gray of the Temple loader, and a little green for its flare */
+  --sig-ink: #65543d;
+  --sig-flare: #6a8a3c; /* halfway from that gray to the green of a fresh lily pad (#6fbf3a) */
 }
 
 /* The pen has signed and the pond is ready: the sheet lifts, quickly. */
@@ -143,14 +147,14 @@ body {
   transition: none;
 }
 
-/* The signature writes itself while the pond fills: the loading pen of the Temple site, in the
-   pond's ink. The script in index.html says when (is-writing, is-waiting, is-glowing, is-leaving). */
+/* The signature writes itself while the pond fills: the loading pen of the Temple site, in its
+   own gray. The script in index.html says when (is-writing, is-waiting, is-glowing, is-leaving). */
 .veil__sig {
   position: fixed;
   left: 50%;
   top: 46%;
   width: min(74vw, 400px);
-  color: var(--ink);
+  color: var(--sig-ink);
   opacity: 0.85;
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -187,9 +191,9 @@ body {
   }
 }
 
-/* The pen has lifted and the pond is ready: the ink flares koi-red once, with a glint running
-   across it, and swells as it fades (is-leaving comes at the height of the flare, so only the
-   start of the swell is ever seen). */
+/* The pen has lifted and the pond is ready: the ink turns a little green once, with a glint the
+   yellow of the lily pads running across it (the gradient in index.html), and swells as it fades
+   (is-leaving comes at the height of the flare, so only the start of the swell is ever seen). */
 .veil__sig.is-glowing {
   animation: veil-sig-glow 1.08s ease-in-out;
 }
@@ -204,18 +208,19 @@ body {
 
 @keyframes veil-sig-glow {
   0% {
-    color: var(--ink);
+    color: var(--sig-ink);
     filter: none;
     transform: translate(-50%, -50%) scale(1);
   }
   48%,
   52% {
-    color: var(--koi);
-    filter: drop-shadow(0 0 2px rgba(255, 146, 89, 0.38)) drop-shadow(0 0 4px rgba(242, 74, 34, 0.22));
+    color: var(--sig-flare);
+    /* (a halo in the greens of a spring lily pad, #93cf43 and #4fa838) */
+    filter: drop-shadow(0 0 2px rgba(147, 207, 67, 0.38)) drop-shadow(0 0 4px rgba(79, 168, 56, 0.22));
     transform: translate(-50%, -50%) scale(1.05);
   }
   100% {
-    color: var(--ink);
+    color: var(--sig-ink);
     filter: none;
     transform: translate(-50%, -50%) scale(1.42);
   }
@@ -231,7 +236,7 @@ body {
   font-size: 10px;
   font-weight: 400;
   letter-spacing: 0.3em;
-  color: var(--ink-soft);
+  color: var(--sig-ink);
   opacity: 0;
   transform: translate(-50%, calc(min(74vw, 400px) * 0.163 + 28px)); /* (0.163: half the signature's height) */
   pointer-events: none;
