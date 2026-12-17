@@ -1,0 +1,754 @@
+/* Koi Pond – page shell, loading veil, error screen and heads-up display.
+ *
+ * The pond is the hero: everything here is small, soft and stays out of its way.
+ *   1. tokens            5. HUD: layout
+ *   2. page + canvas     6. HUD: the odd short message
+ *   3. loading veil      7. HUD: the controls under the pond
+ *   4. error screen      8. HUD states (entrance, busy, hidden) + preferences
+ */
+
+/* --- 1. tokens ---------------------------------------------------------------------------- */
+
+:root {
+  color-scheme: only light;
+
+  --font: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", "Quicksand", "Varela Round",
+    "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Roboto", "Helvetica Neue", Arial, sans-serif;
+
+  --ink: #0b4f5c; /* deep teal: text + icons on glass */
+  --ink-soft: rgba(11, 79, 92, 0.66);
+  --koi: #ff6a3a; /* koi vermilion: the one accent */
+  --koi-light: #ff9259;
+  --koi-deep: #f24a22;
+
+  --glass: linear-gradient(180deg, rgba(255, 255, 255, 0.76), rgba(255, 255, 255, 0.52));
+  --glass-edge: rgba(255, 255, 255, 0.78);
+  --glass-blur: blur(16px) saturate(1.6);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 0 0 1px rgba(11, 79, 92, 0.07),
+    0 12px 32px -14px rgba(0, 66, 80, 0.55), 0 3px 10px -3px rgba(0, 66, 80, 0.2);
+
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --glide: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  --tap: max(44px, 2.75em); /* minimum touch target */
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- 2. page + canvas ---------------------------------------------------------------------- */
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #fff;
+  overscroll-behavior: none;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  position: fixed; /* no rubber-band scrolling on iOS */
+  inset: 0;
+  font-family: var(--font);
+  color: var(--ink);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none; /* no zooming, scrolling or swiping back: a finger beside the pond may be on its way to the water */
+}
+
+/* The pond's frame. Laid out for the whole window and then put in its place by core/pond.js. */
+#pond {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  display: block;
+  outline: none;
+  touch-action: none; /* every touch belongs to the water */
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default; /* the ordinary arrow */
+}
+
+/* What it is drawn on lies under the frame and covers the window, for the waves that run on over the
+   page. Apart from the pond and them it is clear, and no pointer ever meets it. */
+#water {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  display: block;
+  pointer-events: none;
+}
+
+/* --- 3. loading veil ----------------------------------------------------------------------- */
+
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: max(1.5rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right))
+    max(1.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
+  overflow: auto;
+  touch-action: pan-y;
+  color: var(--ink);
+  text-align: center;
+  background: #fff;
+  opacity: 1;
+  transition: opacity 0.35s ease, visibility 0s linear 0.35s;
+}
+
+/* The pen has signed and the pond is ready: the sheet lifts, quickly. */
+.pond-ready .veil {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.pond-instant .veil {
+  transition: none;
+}
+
+/* The signature writes itself while the pond fills: the loading pen of the Temple site, in the
+   pond's ink. The script in index.html says when (is-writing, is-waiting, is-glowing, is-leaving). */
+.veil__sig {
+  position: fixed;
+  left: 50%;
+  top: 46%;
+  width: min(74vw, 400px);
+  color: var(--ink);
+  opacity: 0.85;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition: opacity 0.24s ease;
+}
+
+.veil__sig svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* Each segment stays hidden until its own stroke starts: with round caps, a dash of no length
+   would put a dot at every start. */
+.veil__sig .pen path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  visibility: hidden;
+}
+
+/* (the pen writes 1.32 times quicker than its stroke data: keep in step with index.html) */
+.veil__sig.is-writing .pen path {
+  animation: veil-sig-draw calc(var(--d, 1s) / 1.32) linear calc(var(--delay, 0s) / 1.32) forwards;
+}
+
+@keyframes veil-sig-draw {
+  from {
+    visibility: visible;
+  }
+  to {
+    visibility: visible;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* The pen has lifted and the pond is ready: the ink flares koi-red once, with a glint running
+   across it, and swells as it fades (is-leaving comes at the height of the flare, so only the
+   start of the swell is ever seen). */
+.veil__sig.is-glowing {
+  animation: veil-sig-glow 1.08s ease-in-out;
+}
+
+.veil__sig.is-glowing .pen {
+  stroke: url(#veil-sig-shine);
+}
+
+.veil__sig.is-leaving {
+  opacity: 0;
+}
+
+@keyframes veil-sig-glow {
+  0% {
+    color: var(--ink);
+    filter: none;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  48%,
+  52% {
+    color: var(--koi);
+    filter: drop-shadow(0 0 2px rgba(255, 146, 89, 0.38)) drop-shadow(0 0 4px rgba(242, 74, 34, 0.22));
+    transform: translate(-50%, -50%) scale(1.05);
+  }
+  100% {
+    color: var(--ink);
+    filter: none;
+    transform: translate(-50%, -50%) scale(1.42);
+  }
+}
+
+/* still filling 2 s after the pen has lifted: a quiet word just under the signature */
+.veil__wait {
+  position: fixed;
+  left: 50%;
+  top: 46%;
+  margin: 0;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.3em;
+  color: var(--ink-soft);
+  opacity: 0;
+  transform: translate(-50%, calc(min(74vw, 400px) * 0.163 + 28px)); /* (0.163: half the signature's height) */
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+.veil__sig.is-waiting ~ .veil__wait {
+  opacity: 1;
+  animation: veil-wait 1.6s ease-in-out infinite;
+}
+
+@keyframes veil-wait {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* --- 4. error screen (the veil, with bad news) --------------------------------------------- */
+
+.pond-failed .veil {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: none;
+}
+
+.pond-failed .veil__sig,
+.pond-failed .veil__wait {
+  display: none;
+}
+
+.veil__inner {
+  display: grid;
+  justify-items: center;
+  gap: 1.15rem;
+  max-width: 30rem;
+}
+
+/* its picture, shown only here: a koi out of water in a pond that has run dry, over the name */
+.veil__pond,
+.veil__name {
+  display: none;
+}
+
+.pond-failed .veil__pond,
+.pond-failed .veil__name {
+  display: block;
+}
+
+.veil__pond {
+  position: relative;
+  width: 5.4rem;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #e9f3f2;
+  box-shadow: inset 0 3px 8px rgba(0, 66, 80, 0.18);
+}
+
+.veil__swim {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 0.3rem 0.4rem rgba(0, 76, 92, 0.3));
+}
+
+.veil__orbit {
+  position: absolute;
+  inset: 0;
+}
+
+/* belly-up-ish and waiting */
+.veil__koi {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 66%;
+  height: 66%;
+  margin: -33% 0 0 -33%;
+  transform: rotate(-62deg);
+  opacity: 0.92;
+  overflow: visible;
+}
+
+.veil__name {
+  height: 2.4rem;
+  width: auto;
+  color: var(--ink);
+  overflow: visible;
+}
+
+.veil__error {
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.veil__error h2 {
+  margin: 0.2rem 0 0;
+  font-size: clamp(1.25rem, 4.6vw, 1.6rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.005em;
+  text-wrap: balance;
+}
+
+.veil__error p {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.55;
+  color: rgba(11, 79, 92, 0.9);
+  text-wrap: pretty;
+}
+
+.veil__error .veil__detail {
+  font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  font-size: 0.74rem;
+  font-weight: 400;
+  line-height: 1.45;
+  color: rgba(9, 62, 73, 0.92);
+  overflow-wrap: anywhere;
+}
+
+.veil__retry {
+  appearance: none;
+  margin-top: 0.5rem;
+  min-height: 48px;
+  padding: 0.7rem 1.6rem;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #fff;
+  background: linear-gradient(180deg, #136777, var(--ink));
+  box-shadow: 0 12px 26px -10px rgba(0, 56, 70, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.35s var(--spring), box-shadow 0.2s ease;
+}
+
+.veil__retry:hover {
+  transform: translateY(-1px) scale(1.03);
+}
+
+.veil__retry:active {
+  transform: scale(0.95);
+  transition-duration: 0.08s;
+}
+
+.veil__retry:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #fff;
+}
+
+noscript .veil {
+  z-index: 40;
+}
+
+/* --- 5. HUD: layout -------------------------------------------------------------------------- */
+
+#hud {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  --edge: clamp(10px, 2.2vmin, 22px);
+  padding: max(var(--edge), env(safe-area-inset-top)) max(var(--edge), env(safe-area-inset-right))
+    max(var(--edge), env(safe-area-inset-bottom)) max(var(--edge), env(safe-area-inset-left));
+  font-size: clamp(15px, 13.2px + 0.26vmin, 21px);
+  line-height: 1.25;
+  pointer-events: none; /* the water gets every pointer that does not land on a control */
+}
+
+#hud:empty {
+  display: none;
+}
+
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge);
+  border-radius: 999px;
+  box-shadow: var(--glass-shadow);
+}
+
+/* --- 6. HUD: the odd short message ------------------------------------------------------------ */
+
+.hud__bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7em;
+  max-width: 100%;
+}
+
+.toast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15em 0.9em;
+  max-width: min(100%, 44em);
+  margin: 0;
+  padding: 0.58em 1.15em;
+  font-size: 0.875em;
+  font-weight: 600;
+  letter-spacing: 0.012em;
+  color: var(--ink);
+  text-align: center;
+  opacity: 0;
+  transform: translateY(0.6em) scale(0.97);
+  visibility: hidden;
+  transition: opacity 0.35s ease, transform 0.45s var(--glide), visibility 0s linear 0.45s;
+}
+
+.toast.is-on {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition: opacity 0.45s ease, transform 0.7s var(--spring), visibility 0s;
+}
+
+.toast__part {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  white-space: nowrap;
+}
+
+.toast__part .icon {
+  width: 1.3em;
+  height: 1.3em;
+  flex: none;
+  color: var(--koi-deep);
+}
+
+.toast__part + .toast__part::before {
+  content: "";
+  width: 0.28em;
+  height: 0.28em;
+  margin-right: 0.45em;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+}
+
+.toast kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0.08em 0.42em;
+  border-radius: 0.5em;
+  font: inherit;
+  font-size: 0.86em;
+  font-weight: 700;
+  text-align: center;
+  color: var(--ink);
+  background: rgba(11, 79, 92, 0.1);
+  box-shadow: inset 0 -1.5px 0 rgba(11, 79, 92, 0.16);
+}
+
+/* --- 7. HUD: the controls under the pond -------------------------------------------------------- */
+
+/* Plain text: how many koi there are, and two buttons that say what they do. Their place is at the
+   foot of the window; src/ui/hud.js lifts them to sit just under the pond and spreads them out to
+   its edges: --spread is how far the count moves left, and the buttons right. The words run along
+   the top of the row, close under the water; the buttons' finger-sized targets reach down from
+   there, away from it. */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0 1.4em;
+  max-width: 100%;
+  color: var(--ink);
+  white-space: nowrap;
+  transition: opacity 0.45s ease, visibility 0s;
+}
+
+.controls__count {
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+  transform: translateX(calc(-1 * var(--spread, 0px)));
+}
+
+/* Room for two digits from the first koi on, so the line never shifts while the number grows.
+   Measured with real digits, not in ch (which knows nothing of the letter-spacing), and with every
+   digit, because not every font has them all equally wide. */
+.controls__n {
+  display: inline-block;
+  text-align: right;
+}
+
+.controls__n::before {
+  content: '00\A 11\A 22\A 33\A 44\A 55\A 66\A 77\A 88\A 99';
+  white-space: pre;
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.controls__btn {
+  appearance: none;
+  position: relative;
+  height: var(--tap); /* a finger-sized target… */
+  margin: 0;
+  padding: 0 0.1em;
+  padding-bottom: calc(var(--tap) - 1lh); /* …with the words at its top and the rest below them */
+  border: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transform: translateX(var(--spread, 0px));
+  transition: opacity 0.2s ease;
+}
+
+/* the keyboard focus ring hugs the words, not the whole target */
+.controls__btn::after {
+  content: "";
+  position: absolute;
+  top: 0.5lh; /* (the middle of the line of words) */
+  left: -0.3em;
+  right: -0.3em;
+  height: 1.75em;
+  border-radius: 0.45em;
+  box-shadow: 0 0 0 2px var(--ink);
+  opacity: 0;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.controls__btn:focus-visible {
+  outline: none;
+}
+
+.controls__btn:focus-visible::after {
+  opacity: 1;
+}
+
+.controls__btn:active {
+  opacity: 0.6;
+  transition-duration: 0.05s;
+}
+
+.controls__btn[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* --- 8. HUD states -------------------------------------------------------------------------- */
+
+/* entrance: the controls fade in after the veil lifts */
+#hud:not(.is-live) .controls {
+  opacity: 0;
+  visibility: hidden;
+}
+
+#hud.is-live .controls {
+  transition-delay: 0.12s;
+}
+
+#hud.is-instant *,
+#hud.is-instant *::after {
+  transition: none !important;
+}
+
+/* while a finger is in the water the HUD steps back */
+#hud.is-busy .toast.is-on {
+  opacity: 0.5;
+}
+
+#hud.is-busy .controls {
+  opacity: 0.6;
+}
+
+/* the pond is saving GPU time (quality tier "low"): milk glass instead of a live blur */
+#hud.is-lite .glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(236, 252, 250, 0.82));
+}
+
+/* hidden (H): the controls fade away, and come back the same way */
+#hud.is-hidden .controls {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+}
+
+/* small screens: a line in several parts stacks instead of running wide */
+@media (max-width: 560px) {
+  .toast {
+    flex-direction: column;
+    gap: 0.3em;
+    border-radius: 1.5em;
+    padding: 0.65em 1.2em;
+  }
+
+  .toast__part + .toast__part::before {
+    display: none;
+  }
+}
+
+/* (a message that is too long for a very narrow window breaks into two lines) */
+@media (max-width: 420px) {
+  .toast__part {
+    display: block;
+    text-align: center;
+    text-wrap: balance;
+    white-space: normal;
+  }
+
+  .toast__part .icon {
+    display: inline-block;
+    margin-right: 0.45em;
+    vertical-align: -0.28em;
+  }
+
+  .toast__part kbd {
+    margin-inline: 0.2em;
+  }
+}
+
+/* short landscape phones: keep everything tight to the edges */
+@media (max-height: 430px) {
+  #hud {
+    --edge: 8px;
+  }
+
+  .hud__bottom {
+    gap: 0.45em;
+  }
+}
+
+/* --- preferences ------------------------------------------------------------------------------ */
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(240, 253, 251, 0.86));
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(250, 255, 254, 0.96);
+  }
+}
+
+@media (prefers-contrast: more) {
+  .glass {
+    background: rgba(255, 255, 255, 0.95);
+    border-color: var(--ink);
+  }
+}
+
+@media (forced-colors: active) {
+  .glass,
+  .veil__retry {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    forced-color-adjust: auto;
+  }
+
+  /* (no box shadows here, so the ring round the words is drawn as an outline instead) */
+  .controls__btn:focus-visible::after,
+  .veil__retry:focus-visible {
+    outline: 3px solid Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veil,
+  .veil__sig,
+  .veil__wait,
+  .toast,
+  .toast.is-on,
+  .controls,
+  .controls__btn,
+  .veil__retry {
+    transition-duration: 0.01s !important;
+    transition-delay: 0s !important;
+  }
+
+  /* the signature is simply there, without the pen, and leaves without the flare */
+  .veil__sig .pen path {
+    visibility: visible;
+    stroke-dashoffset: 0;
+    animation: none !important;
+  }
+
+  .veil__sig.is-glowing,
+  .veil__wait {
+    animation: none !important;
+  }
+
+  .toast {
+    transform: none;
+  }
+}

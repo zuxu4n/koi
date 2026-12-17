@@ -1,0 +1,9 @@
+# local settings for the Claude app's preview
+.claude/
+
+# system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+node_modules/
