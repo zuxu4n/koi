@@ -53,6 +53,7 @@ export const CONFIG = {
 
   // The waves that leave the frame and run on over the page (water/beyond.js).
   beyond: {
+    on: false,         // draw them at all (false: a wave that reaches the edge of the pond leaves it and is gone)
     depth: 2.5,        // the page is lit like a floor this far below the water: what it is along the frame
     soak: 2.2,         // water past the edges of the window in which they are soaked up (world units)
     viscosity: 0.004,  // out there the finest ripples die first (world units² per second)

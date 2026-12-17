@@ -22,7 +22,8 @@
 //                            tiles: where there is no wave nothing is drawn at all
 //
 // Contract: new Beyond(ctx) → { resize(view), render(), dispose() }. With a pond that fills the
-// window (CONFIG.view.scale 1) there is nothing beyond the frame, and it does nothing.
+// window (CONFIG.view.scale 1) there is nothing beyond the frame, and with CONFIG.beyond.on false
+// nothing is drawn there: either way it does nothing, and the page around the pond stays white.
 
 import * as THREE from 'three';
 import { CONFIG } from '../core/config.js';
@@ -307,7 +308,7 @@ export class Beyond {
 
   resize(view) {
     const { sheet, open, grid } = view;
-    this.open = sheet.w > sheet.pw || sheet.h > sheet.ph;
+    this.open = CONFIG.beyond.on && (sheet.w > sheet.pw || sheet.h > sheet.ph);
     if (!this.open) {
       this.release();
       return;

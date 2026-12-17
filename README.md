@@ -3,8 +3,8 @@
 An interactive, chibi-style koi pond on a white page. Top-down view of clear turquoise water with
 sunlight, real caustics on the pond floor, refraction, depth fog and a school of detailed 3D koi.
 Ten are already swimming around on their own when the page opens, five more drop in from above,
-splash and dive, and you can keep adding (up to 96). The pond has a frame, its waves do not: a ring
-that reaches the edge of the picture runs on over the page.
+splash and dive, and you can keep adding (up to 96). A ring that reaches the edge of the picture
+leaves it, without bouncing back, and the page around the pond stays white.
 
 Three.js r187 + WebGL 2, plain ES modules. No build step and no dependencies to install: Three.js
 is vendored in `vendor/three/`.
@@ -53,7 +53,8 @@ also work on keyboards without Latin letters (the key in the same place). On a p
   page is lit like a white continuation of the pond's floor, so a line of light meets itself at
   the frame; each wave carries a film of the pond's turquoise, as deep as the wave is strong, and
   fades as it leaves the pond behind. Where there is no wave, nothing is drawn and the page stays
-  plain white.
+  plain white. Drawing the waves on the page is switched off (`beyond.on`): the water still runs on
+  under it, so a ring leaves the picture without coming back, but nothing of it is seen there.
 - **Depth.** The underwater world is rendered first, then seen through the surface with
   depth-aware screen-space refraction, wavelength-dependent absorption (red fades first, which is
   what makes water turquoise), scattering fog, sky reflection and sun glints.
@@ -96,8 +97,9 @@ Tunables live in `src/core/config.js` - among them the size the pond is shown at
 0.48114 is 48.114 % of the window's width and height, 1 fills the window), how much wider and taller
 than that it is (`view.wide` and `view.tall`: 1.1 makes it a tenth wider or taller, with more water to
 either side or above and below, and the koi as large as before) and how far above the middle of the
-window it sits (`view.lift`, in pixels; 0 is right in the middle), how strong the
-waves look on the page (`beyond.film`) and how far out they run before they fade (`beyond.reach`),
+window it sits (`view.lift`, in pixels; 0 is right in the middle), whether the waves that leave
+the pond are drawn on the page at all (`beyond.on`, off), how strong they look there (`beyond.film`)
+and how far out they run before they fade (`beyond.reach`),
 how many koi it starts with (`fish.start`), how many of those fall in from above (`fish.rainCount`)
 and how unhurried that opening rain is (`fish.rainGap`, the average time between two landings).
 
