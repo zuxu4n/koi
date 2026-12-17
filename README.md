@@ -93,10 +93,10 @@ src/ui/                     input, HUD, sound
 ```
 
 Tunables live in `src/core/config.js` - among them the size the pond is shown at (`view.scale`:
-0.40095 is 40.095 % of the window's width and height, 1 fills the window), how much wider and taller
+0.48114 is 48.114 % of the window's width and height, 1 fills the window), how much wider and taller
 than that it is (`view.wide` and `view.tall`: 1.1 makes it a tenth wider or taller, with more water to
 either side or above and below, and the koi as large as before) and how far above the middle of the
-window it sits (`view.lift`, in pixels), how strong the
+window it sits (`view.lift`, in pixels; 0 is right in the middle), how strong the
 waves look on the page (`beyond.film`) and how far out they run before they fade (`beyond.reach`),
 how many koi it starts with (`fish.start`), how many of those fall in from above (`fish.rainCount`)
 and how unhurried that opening rain is (`fish.rainGap`, the average time between two landings).

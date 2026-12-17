@@ -340,9 +340,10 @@ export function createPond({ frame, canvas }, overrides) {
 
   /**
    * Where the pond is on the page, in CSS pixels. It is always laid out and drawn for the whole
-   * window, as much wider and taller as shares() says; with CONFIG.view.scale below 1 the finished picture is
-   * only shown smaller, a little above the middle of the page (the controls are below it), with its
-   * edges on whole screen pixels so that it stays crisp. → { box: the pond, page: the window }
+   * window, as much wider and taller as shares() says; with CONFIG.view.scale below 1 the finished
+   * picture is only shown smaller, CONFIG.view.lift above the middle of the page (the controls are
+   * below it), with its edges on whole screen pixels so that it stays crisp. → { box: the pond,
+   * page: the window }
    */
   function place(winW, winH) {
     const { across, down } = shares();
